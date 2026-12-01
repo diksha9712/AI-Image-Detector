@@ -1,0 +1,2 @@
+# Install the app first: pip install -r requirements.txt
+pytest>=8.0
