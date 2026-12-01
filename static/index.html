@@ -1,0 +1,443 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Image Detector</title>
+
+<style>
+:root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --border: #303846;
+    --text: #e6edf3;
+    --muted: #9ba6b5;
+    --blue: #4f8ff7;
+    --red: #f0564f;
+    --green: #3fb96f;
+    --amber: #e8a33d;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", Arial, sans-serif;
+    min-height: 100vh;
+    padding: 30px 16px;
+}
+
+.container {
+    max-width: 850px;
+    margin: auto;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+header h1 {
+    font-size: 27px;
+    margin-bottom: 10px;
+}
+
+header h1 span {
+    color: var(--blue);
+}
+
+header p {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.upload-box {
+    border: 2px dashed var(--border);
+    background: var(--card);
+    border-radius: 14px;
+    padding: 55px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.upload-box:hover,
+.upload-box.over {
+    border-color: var(--blue);
+}
+
+.upload-icon {
+    font-size: 42px;
+    margin-bottom: 15px;
+}
+
+.upload-box h2 {
+    font-size: 19px;
+    margin-bottom: 8px;
+}
+
+.upload-box p {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+#file {
+    display: none;
+}
+
+.loading {
+    display: none;
+    text-align: center;
+    padding: 35px;
+    color: var(--muted);
+}
+
+.spinner {
+    width: 38px;
+    height: 38px;
+    border: 4px solid var(--border);
+    border-top-color: var(--blue);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 15px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.results {
+    display: none;
+    margin-top: 25px;
+}
+
+.result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 18px;
+}
+
+.image-preview {
+    text-align: center;
+}
+
+.image-preview img {
+    max-width: 100%;
+    max-height: 420px;
+    border-radius: 10px;
+    object-fit: contain;
+}
+
+.file-name {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+
+.verdict {
+    text-align: center;
+}
+
+.verdict h2 {
+    font-size: 16px;
+    color: var(--muted);
+    margin-bottom: 15px;
+}
+
+.confidence {
+    font-size: 48px;
+    font-weight: 750;
+    margin-bottom: 10px;
+}
+
+.verdict-label {
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.confidence-note {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 9px;
+}
+
+.analysis h2 {
+    font-size: 18px;
+    margin-bottom: 13px;
+}
+
+.analysis p {
+    color: #c8d0dc;
+    font-size: 15px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+}
+
+.actions {
+    text-align: center;
+    margin-top: 22px;
+}
+
+button {
+    border: none;
+    border-radius: 8px;
+    background: var(--blue);
+    color: white;
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button:hover {
+    filter: brightness(1.12);
+}
+
+.error {
+    display: none;
+    color: var(--red);
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 15px;
+    border-radius: 10px;
+    margin-top: 20px;
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    body { padding: 20px 12px; }
+    header h1 { font-size: 23px; }
+    .confidence { font-size: 40px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+    <h1>AI Image <span>Detector</span></h1>
+    <p>Upload an image to check whether it may be AI-generated.</p>
+</header>
+
+<div class="upload-box" id="drop">
+    <div class="upload-icon">📁</div>
+    <h2>Select an Image</h2>
+    <p>Click here or drag and drop an image</p>
+    <p style="margin-top:8px">JPG, JPEG, PNG, WEBP, BMP</p>
+    <input type="file" id="file" accept="image/*">
+</div>
+
+<div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p>Analyzing your image...</p>
+    <p style="font-size:12px;margin-top:8px">Please wait</p>
+</div>
+
+<div class="error" id="error"></div>
+
+<div class="results" id="results">
+
+    <div class="result-card image-preview">
+        <img id="preview" alt="Uploaded image">
+        <div class="file-name" id="fileName"></div>
+    </div>
+
+    <div class="result-card verdict">
+        <h2>Detection Result</h2>
+        <div class="confidence" id="confidence">--%</div>
+        <div class="verdict-label" id="verdictLabel"></div>
+        <div class="confidence-note">
+            Estimated AI-generation likelihood
+        </div>
+    </div>
+
+    <div class="result-card analysis">
+        <h2>Image Analysis</h2>
+        <p id="analysisText"></p>
+    </div>
+
+    <div class="actions">
+        <button onclick="reset()">Analyze Another Image</button>
+    </div>
+
+</div>
+</div>
+
+<script>
+const drop = document.getElementById("drop");
+const fileInput = document.getElementById("file");
+const loading = document.getElementById("loading");
+const results = document.getElementById("results");
+const errorBox = document.getElementById("error");
+
+drop.addEventListener("click", () => fileInput.click());
+
+drop.addEventListener("dragover", event => {
+    event.preventDefault();
+    drop.classList.add("over");
+});
+
+drop.addEventListener("dragleave", () => {
+    drop.classList.remove("over");
+});
+
+drop.addEventListener("drop", event => {
+    event.preventDefault();
+    drop.classList.remove("over");
+
+    const file = event.dataTransfer.files[0];
+    if (file) analyse(file);
+});
+
+fileInput.addEventListener("change", () => {
+    if (fileInput.files.length) {
+        analyse(fileInput.files[0]);
+    }
+});
+
+function showError(message) {
+    loading.style.display = "none";
+    results.style.display = "none";
+    drop.style.display = "block";
+    errorBox.textContent = message;
+    errorBox.style.display = "block";
+}
+
+async function analyse(file) {
+    if (!file.type.startsWith("image/")) {
+        showError("Please select a valid image file.");
+        return;
+    }
+
+    drop.style.display = "none";
+    results.style.display = "none";
+    errorBox.style.display = "none";
+    loading.style.display = "block";
+
+    document.getElementById("preview").src =
+        URL.createObjectURL(file);
+
+    document.getElementById("fileName").textContent = file.name;
+
+    const formData = new FormData();
+    formData.append("image", file);
+
+    try {
+        const response = await fetch("/api/analyze", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Image analysis failed.");
+        }
+
+        renderResult(data);
+
+    } catch (error) {
+        showError("Analysis failed: " + error.message);
+    }
+}
+
+function generateExplanation(data) {
+    if (data.summary && data.summary.text) {
+        return data.summary.text;
+    }
+
+    const signals = data.algorithm?.signals || [];
+
+    const suspicious = signals.filter(
+        signal => signal.verdict === "suspicious"
+    );
+
+    const authentic = signals.filter(
+        signal => signal.verdict === "authentic-leaning"
+    );
+
+    let explanation = "";
+
+    if (suspicious.length > 0) {
+        explanation += "The image analysis detected some patterns "
+            + "that may be associated with AI-generated images. ";
+
+        explanation += suspicious
+            .slice(0, 2)
+            .map(signal => signal.explanation)
+            .join(" ");
+    }
+
+    if (authentic.length > 0) {
+        explanation += " Some image characteristics were also "
+            + "consistent with natural images.";
+    }
+
+    if (!explanation) {
+        explanation = "The available image checks did not find "
+            + "enough clear evidence to determine whether this "
+            + "image is AI-generated.";
+    }
+
+    return explanation;
+}
+
+function renderResult(data) {
+    loading.style.display = "none";
+    results.style.display = "block";
+
+    const probability = Number(data.final.probability);
+    const verdict = data.final.label;
+
+    const confidence = document.getElementById("confidence");
+    const verdictLabel = document.getElementById("verdictLabel");
+
+    confidence.textContent = probability.toFixed(0) + "%";
+    verdictLabel.textContent = verdict;
+
+    let color = "#e8a33d";
+
+    if (probability >= 60) {
+        color = "#f0564f";
+    } else if (probability < 45) {
+        color = "#3fb96f";
+    }
+
+    confidence.style.color = color;
+    verdictLabel.style.color = color;
+
+    document.getElementById("analysisText").textContent =
+        generateExplanation(data);
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+}
+
+function reset() {
+    results.style.display = "none";
+    loading.style.display = "none";
+    errorBox.style.display = "none";
+    drop.style.display = "block";
+    fileInput.value = "";
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+}
+</script>
+
+</body>
+</html>
