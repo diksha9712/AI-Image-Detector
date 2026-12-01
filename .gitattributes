@@ -1,9 +1,0 @@
-# Normalize line endings so the repo is identical on Windows, macOS, and Linux.
-* text=auto eol=lf
-
-*.bat text eol=crlf
-
-*.png binary
-*.jpg binary
-*.jpeg binary
-*.webp binary
